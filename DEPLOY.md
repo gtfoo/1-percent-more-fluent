@@ -25,6 +25,16 @@ So `DATA_DIR` is set explicitly in the unit file below, and
 [src/server/paths.ts](src/server/paths.ts) throws at startup if it ever
 resolves inside `.next/standalone`. Do not remove that guard.
 
+**Since 2026-11-28 state lives outside the application directory altogether**,
+at `/home/deploy/1-percent-more-fluent-data` (mode 700, `deploy`-owned), with the
+unit's `EnvironmentFile` at `<that>/env`. The droplet agent moved it as the first
+gate of phase 2: under phase 2 each build unpacks into
+`releases/<stamp>-<sha>` and `rsync --delete` removes anything the artifact does
+not carry, so the old in-tree `/home/deploy/1-percent-more-fluent/data` would
+have been erased. The guard now refuses that case too, whenever the code is
+running from a `releases/` directory - see `scripts/check-paths.ts` for every
+layout it is proven against.
+
 Verify the standalone build locally before trusting a deploy — `next dev` does
 not chdir, so this class of bug is invisible until you run the real thing:
 
@@ -164,6 +174,13 @@ cp -r public .next/standalone/public
 Everything in this section and the next requires a root session; the `deploy`
 user cannot do any of it.
 
+> **Do not paste this over the live unit.** Since 2026-11-28 `fluent.service` is
+> maintained by the droplet agent, and `scripts/droplet-install-service.sh`
+> refuses to run. The block below records the unit's shape, with `DATA_DIR` and
+> `EnvironmentFile` corrected to the relocated state directory; anything else the
+> droplet agent has changed on the box is not reflected here. Ask them for unit
+> changes.
+
 ```bash
 sudo tee /etc/systemd/system/fluent.service > /dev/null <<'EOF'
 [Unit]
@@ -174,8 +191,8 @@ After=network.target
 Type=simple
 User=deploy
 WorkingDirectory=/home/deploy/1-percent-more-fluent
-EnvironmentFile=/home/deploy/1-percent-more-fluent/.env.local
-Environment=DATA_DIR=/home/deploy/1-percent-more-fluent/data
+EnvironmentFile=/home/deploy/1-percent-more-fluent-data/env
+Environment=DATA_DIR=/home/deploy/1-percent-more-fluent-data
 Environment=NODE_ENV=production
 Environment=PORT=3100
 Environment=HOSTNAME=127.0.0.1
@@ -203,10 +220,13 @@ sudo systemctl status fluent --no-pager
 
 Notes on that unit:
 
-- `DATA_DIR` is the line that matters. It must point outside the build output —
-  see the warning at the top of this file.
-- `EnvironmentFile` reads `.env.local` directly. systemd's parser wants plain
-  `KEY=value` with no `export` and no quotes, which is what the file contains.
+- `DATA_DIR` is the line that matters. It must point outside the **application
+  directory**, not merely outside the build output — see the warning at the top
+  of this file.
+- `EnvironmentFile` reads `<state>/env`, which until 2026-11-28 was
+  `.env.local` in the app tree. systemd's parser wants plain `KEY=value` with no
+  `export` and no quotes. `scripts/droplet-push-key.sh` writes to it, and refuses
+  rather than creating it if it is missing.
 - `carpark.service` uses `npm run start` instead; this app needs
   `node .next/standalone/server.js` because it builds with `output: "standalone"`.
 

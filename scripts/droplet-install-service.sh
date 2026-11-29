@@ -3,7 +3,28 @@
 #
 # Deliberately does not touch Caddy - that is a separate step, because a bad
 # Caddy reload would take down the four sites already on this box.
+#
+# REFUSES TO RUN, since 2026-11-28.
+#
+# On 2026-11-28 the droplet agent moved this app's state out of the application
+# directory - to /home/deploy/1-percent-more-fluent-data, with the unit's
+# EnvironmentFile at <that>/env - as the first gate of phase 2. The live unit is
+# theirs to maintain from here: INFRA.md says "Do not touch deploy layout", and
+# this script writes the layout, as root.
+#
+# Re-running it would overwrite their unit. Before the template below was
+# corrected it would also have pointed production at the directory they had just
+# emptied, so the app would have started on a blank database and reported itself
+# healthy. src/server/paths.ts cannot catch that one: under the in-place deploy an
+# in-tree DATA_DIR is legitimately allowed, because it survived there for months.
+#
+# Kept rather than deleted, as the record of how the unit was first written. Ask
+# the droplet agent for any change to it.
 set -u
+echo "refusing: fluent.service has been maintained by the droplet agent since 2026-11-28" >&2
+echo "          (see the comment at the top of $0)" >&2
+exit 1
+
 IP="${DROPLET_IP:-167.71.196.128}"
 OPTS="-o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new"
 
@@ -20,12 +41,13 @@ After=network.target
 Type=simple
 User=deploy
 WorkingDirectory=/home/deploy/1-percent-more-fluent
-EnvironmentFile=/home/deploy/1-percent-more-fluent/.env.local
+EnvironmentFile=/home/deploy/1-percent-more-fluent-data/env
 
-# DATA_DIR must point OUTSIDE the build output: the standalone server chdir's
-# into .next/standalone, which every rebuild replaces, so relying on the
-# working directory would silently start from an empty database each deploy.
-Environment=DATA_DIR=/home/deploy/1-percent-more-fluent/data
+# DATA_DIR must point OUTSIDE the application directory - not merely outside the
+# build output. Corrected to the 2026-11-28 layout: under phase 2 the whole
+# application directory is replaced by each release, so the old in-tree value,
+# /home/deploy/1-percent-more-fluent/data, would be erased by rsync --delete.
+Environment=DATA_DIR=/home/deploy/1-percent-more-fluent-data
 Environment=NODE_ENV=production
 Environment=PORT=3100
 Environment=HOSTNAME=127.0.0.1

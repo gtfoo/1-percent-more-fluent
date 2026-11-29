@@ -41,7 +41,7 @@ report() {
 
 if [ "${1:-}" = "--droplet" ]; then
   echo "(run this ON the droplet)"
-  report "$HOME/1-percent-more-fluent/.env.local" "droplet .env.local"
+  report "$HOME/1-percent-more-fluent-data/env" "droplet .env.local"
 else
   report ".env.local" "local .env.local"
 fi

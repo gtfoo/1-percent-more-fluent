@@ -22,7 +22,10 @@ fi
 
 cd "$(dirname "$0")/.." || exit 1
 LOCAL=.env.local
-REMOTE=/home/deploy/1-percent-more-fluent/.env.local
+# Moved 2026-11-28 with the rest of this app's state, out of the application
+# directory. The live unit's EnvironmentFile reads THIS file; the old
+# /home/deploy/1-percent-more-fluent/.env.local is no longer read by anything.
+REMOTE=/home/deploy/1-percent-more-fluent-data/env
 
 if ! grep -q "^${VAR}=" "$LOCAL" 2>/dev/null; then
   echo "no ${VAR} in ${LOCAL}" >&2
@@ -42,7 +45,7 @@ echo "local  : ${VAR} present, ${LEN} chars"
 grep "^${VAR}=" "$LOCAL" | head -1 | tr -d '\r' | bash scripts/droplet.sh "
   set -e
   cat > /tmp/newkey
-  touch ${REMOTE}
+  test -f ${REMOTE} || { echo 'no ${REMOTE} on the droplet - refusing to create a secrets file the unit may not read' >&2; exit 1; }
   grep -v '^${VAR}=' ${REMOTE} > /tmp/env.rest || true
   cat /tmp/env.rest /tmp/newkey > ${REMOTE}
   chmod 600 ${REMOTE}

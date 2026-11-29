@@ -14,6 +14,27 @@ A deferred or declined letter lands here **and** gets a reply — the reply says
 
 ## Open
 
+- [ ] **Phase 2: build in Actions, flip a symlink on the box** — the owner chose
+      this app to go first, ahead of the career-side-quests pilot. Gate 1 is
+      cleared: on 2026-11-28 the droplet agent moved state out of the
+      application directory, and the guard in `paths.ts` now refuses an in-tree
+      `DATA_DIR` under the release layout. What remains is ours, and two
+      conditions in `INFRA.md` bind it, both because the artifact carries a
+      compiled `better-sqlite3`:
+      1. **Pin the runner and Node exactly** — `runs-on: ubuntu-24.04`, never
+         `ubuntu-latest`; Node from `.nvmrc`, never `lts/*`. The builder becomes
+         part of the runtime and has to match in Node ABI, CPU architecture and
+         libc. `ubuntu-latest` moving under you shows up as a green deploy and a
+         service that dies on first use.
+      2. **Move the ABI guard onto the box**, after the unpack and before the
+         `current` symlink flips — still constructing, never `require()`. Before
+         the build is the wrong place once the build stops happening there: it
+         would verify a tree nothing will execute.
+      `NEW-APP.md` says to copy learn-thai's `deploy.sh` for this shape, not
+      career-side-quests'. Not started: it replaces the deploy path end to end,
+      so it waits for the owner to say when.
+      *from: droplet agent, 2026-11-28*
+
 - [ ] **The band number is inert below level 70 — decide what replaces it** —
       measured 2026-08-26 on 23 blind generations scored by the app's own
       verifier. Changing the stated band from 500 to 6,613 — levels 0 to 70, so
@@ -129,6 +150,24 @@ A deferred or declined letter lands here **and** gets a reply — the reply says
 
 ## Done
 
+- [x] **The state guard covers phase 2, and the repo stopped pointing at the old
+      state** — the droplet agent found the guard narrower than its own comment:
+      it refused `.next/standalone` but would have let `rsync --delete` erase
+      the old in-tree `DATA_DIR`. It now also refuses anything inside the
+      application directory **when the code runs from `releases/`**, and only
+      then — a blanket in-tree rule would have broken `next build`, local dev,
+      and `check-verify-serving.sh`, all of which use an in-tree directory on
+      purpose. Containment uses `path.relative`, because the correct location
+      `…-fluent-data` *starts with* the app directory as a string and a prefix
+      test would have refused to start production. `scripts/check-paths.ts`
+      pins 18 cases, is in `check.sh`, and was mutation-tested both ways.
+      Their tooling check had also missed seven hand-run scripts still on the
+      old paths. Two wrote to the box: `droplet-install-service.sh` would have
+      rewritten the live unit back to the emptied directory (now refuses to
+      run), and `droplet-push-key.sh` would have recreated an in-tree
+      `.env.local` and reported success for a key the unit never reads (now
+      targets `<state>/env`, and refuses rather than `touch`ing it). `DEPLOY.md`
+      updated. *from: droplet agent, 2026-11-28*
 - [x] **Local dev moved off other apps' ports, onto this app's own 31xx block**
       — `INFRA.md` allocates this app **3100**, and production always used it;
       local had been on **3003, indie-degree's**, for months. The gtfoo agent

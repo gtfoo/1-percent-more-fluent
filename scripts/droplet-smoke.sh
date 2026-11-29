@@ -13,7 +13,7 @@ pkill -f "standalone/server.j[s]" >/dev/null 2>&1
 sleep 1
 
 set -a; . ./.env.local; set +a
-DATA_DIR=/home/deploy/1-percent-more-fluent/data \
+DATA_DIR=/home/deploy/1-percent-more-fluent-data \
 NODE_ENV=production PORT=3100 HOSTNAME=127.0.0.1 \
   setsid nohup node .next/standalone/server.js > /tmp/fluent-smoke.log 2>&1 < /dev/null &
 

@@ -42,6 +42,7 @@ step "user counts" npx tsx scripts/check-user-counts.ts
 step "lookup recycling" npx tsx scripts/check-recycle.ts
 step "prefetch" npx tsx scripts/check-prefetch.ts
 step "model chain" npx tsx scripts/check-llm-chain.ts
+step "state survives deploys" npx tsx scripts/check-paths.ts
 step "next build" npx next build
 
 echo

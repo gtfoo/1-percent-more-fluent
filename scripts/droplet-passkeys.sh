@@ -3,7 +3,7 @@
 set -eu
 SITE=https://1-percent-more-fluent.gtfoo.com
 cd /home/deploy/1-percent-more-fluent || exit 1
-export DATA_DIR=/home/deploy/1-percent-more-fluent/data
+export DATA_DIR=/home/deploy/1-percent-more-fluent-data
 
 pass=0; fail=0
 ok() { if [ "$2" = 1 ]; then echo "ok   $1"; pass=$((pass+1)); else echo "FAIL $1  ${3:-}"; fail=$((fail+1)); fi }

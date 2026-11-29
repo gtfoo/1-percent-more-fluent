@@ -2,7 +2,7 @@
 # Run ON the droplet. Does a signed-in reader actually get offered a passkey?
 set -eu
 cd /home/deploy/1-percent-more-fluent || exit 1
-export DATA_DIR=/home/deploy/1-percent-more-fluent/data
+export DATA_DIR=/home/deploy/1-percent-more-fluent-data
 SITE=https://1-percent-more-fluent.gtfoo.com
 
 npx tsx -e '
@@ -11,7 +11,7 @@ const { readFileSync } = require("node:fs");
 const { getDb } = require("./src/server/db");
 
 function secret() {
-  const line = readFileSync("/home/deploy/1-percent-more-fluent/.env.local", "utf8")
+  const line = readFileSync("/home/deploy/1-percent-more-fluent-data/env", "utf8")
     .split("\n").reverse().find((l) => /^\s*AUTH_SECRET=/.test(l));
   return line.slice(line.indexOf("=") + 1).trim().replace(/^["|\x27]|["|\x27]$/g, "");
 }
